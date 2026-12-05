@@ -42,4 +42,19 @@
 
 第三轮修复版本 `53219b49` 再次通过 7 项 TCP 用例。生产装配的并行子 Agent 经 SDK 事件投影、会话序列化和重开后，拒绝的分支未执行，批准的分支仅按原参数执行一次，各自保留委托路径与中断 ID。服务构建、类型检查及相关非网络回归通过。
 
-上述结果来自本地测试服务。42 dev 服务器维护期间无法连接，本次延期执行 SDT6 dev 的真实写动作与只读查询验收。
+上述结果来自本地测试服务。
+
+## SDT6 dev 只读预检
+
+42 dev 数据库恢复后，使用现有配置以只读事务连接 Agent OS 和 SDT6 两个数据库。Agent OS 和 SDT6 WebAdmin Service 的 HTTP 健康接口均返回 200。HTTPS 校验遇到证书主机名不匹配，探测未携带用户凭证。健康接口未返回构建版本或提交 SHA，尚需通过发布记录或镜像摘要确认具体版本。
+
+| 核对项 | 实际结果 |
+| --- | --- |
+| Agent OS 应用接入 | `sdt6-dev` 为已发布状态。绑定的 SDT6 Agent 有模型和启用的 MCP 绑定，相关服务登记为 active。 |
+| Agent OS 迁移 | 当前连接的 `samatrix_auth3_new.agent_mcp_bindings` 缺少 `approval_policy`，也没有 `20261204_000001_add_mcp_approval_policy` 执行登记。 |
+| SDT6 MCP 线上目录 | HTTP 初始化返回 `sdt_webadmin-mcp` 版本 `0.0.0`。`tools/list` 仅返回 `sdt_webadmin_health_check` 与 `sdt_webadmin_auth_me`，两个工具的入参均为空对象，均声明只读。 |
+| 接入方源码 | 核对 `sdt6-webadmin` 提交 `b5dc6bb3` 的 `apps/mcp/src/server.ts`。现有写候选为 `*_prepare`、停止意向及确认状态入口。意向和暂存需要 SDT6 自己的后续确认，Agent OS 的原生批准尚不能直接触发目标业务写入。 |
+
+继续 3.2 前，在目标 schema 应用审批策略迁移并发布包含本变更的 Agent OS Service。由 SDT6 接入方先实现至少一个明确的实际执行工具，让原生批准后的 MCP 调用可在当前用户业务授权下完成写入。随后发布配套的 SDT6 WebAdmin Service 和 MCP 服务，使实际执行工具和一个真实只读查询可被枚举。若从 SDT6 Web 验收，还需发布或验证 Web 对原生审批事件及续流的支持。通过匹配的 HTTPS 证书或受控加密通道执行身份及业务验收，记录构建和隔离测试对象。
+
+本次仅进行了健康探测、工具枚举与数据库配置只读核对。没有采集原生允许或拒绝后的远程调用次数与业务结果，3.2 仍待验收。
