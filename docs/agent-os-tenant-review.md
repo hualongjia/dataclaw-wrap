@@ -160,3 +160,7 @@ AgentsRuntimeModule 已注册（app.module.ts:66）。agents-runtime/agents-runt
 **部署环境仍待验收。** 省委办局模型连通性请求返回 200，数据研究院返回 401，需核对本租户模型供应商凭据。远程 OpenSandbox 拒绝两个租户的 generated 目录挂载，需对齐工作空间路径和服务端允许挂载的目录。未更换凭据或放宽挂载限制。恢复后仍需使用真实模型、业务 MCP 和远程沙箱复验多轮记忆及并发文件操作。
 
 **回归结果。** 7f7143a5 补齐工作空间访问范围、已发布 Agent 与应用绑定等测试前置数据，并核对跨应用 404 和撤权后的失败审计。TypeScript 通过。开启隔离数据库和 Redis 后，178 个 Jest 套件全部通过，1908 项通过，0 失败。macOS 跳过 1 项 Linux 真实文件系统链接与路径替换测试。独立 E2E 4 项通过。
+
+### 数据研究院模型复测（2026-12-15）
+
+更换供应商后，数据研究院模型列表仅有一条启用的 deepseek-v4-flash。使用本租户配置通过 ModelsService.testConnection 向 seaboxdata（llm.ai.seaboxdata.com）发起请求，返回 HTTP 200，success=true。当前模型连通性阻塞已解除。该模型 defaultRoute=false，尚未确认既有会话和 Agent 的选模结果。远程沙箱及真实业务链路仍待复验。
